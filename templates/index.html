@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ParkSystem — Gestión de Parqueadero</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fondo:       #f5f0e8;
+    --superficie:  #fffcf7;
+    --superficie2: #ede8de;
+    --acento:      #c0674a;
+    --acento2:     #4a7c6f;
+    --acento3:     #5a6fa8;
+    --aviso:       #c09a2e;
+    --texto:       #2d2419;
+    --apagado:     #9a8c7e;
+    --borde:       #d9d0c2;
+    --rojo:        #b84141;
+    --verde:       #4a7c6f;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--fondo); color: var(--texto); min-height: 100vh; display: flex; }
+
+  /* SIDEBAR */
+  .sidebar { width: 220px; background: var(--superficie); border-right: 1px solid var(--borde); display: flex; flex-direction: column; padding: 24px 16px; position: fixed; height: 100vh; z-index: 10; box-shadow: 2px 0 12px rgba(45,36,25,0.06); }
+  .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 36px; padding: 0 8px; }
+  .logo-icon { width: 36px; height: 36px; background: var(--acento); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 4px 10px rgba(192,103,74,0.35); }
+  .logo-texto { font-family: 'Fraunces', serif; font-size: 15px; font-weight: 700; color: var(--acento); letter-spacing: 0.04em; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 14px; color: var(--apagado); transition: all 0.2s; margin-bottom: 4px; border: none; background: none; width: 100%; text-align: left; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 500; }
+  .nav-item:hover { background: var(--superficie2); color: var(--texto); }
+  .nav-item.active { background: rgba(192,103,74,0.12); color: var(--acento); font-weight: 600; }
+  .nav-item .icono { font-size: 17px; width: 22px; text-align: center; }
+  .sidebar-pie { margin-top: auto; padding: 14px; background: rgba(192,103,74,0.08); border-radius: 12px; border: 1px solid rgba(192,103,74,0.2); }
+  .sidebar-pie p { font-size: 11px; color: var(--apagado); }
+  .sidebar-pie strong { color: var(--acento); font-size: 13px; }
+
+  /* OCR badge en sidebar */
+  .ocr-badge { margin-top: 8px; padding: 8px 12px; background: rgba(74,124,111,0.1); border-radius: 10px; border: 1px solid rgba(74,124,111,0.3); }
+  .ocr-badge p { font-size: 10px; color: var(--apagado); margin-bottom: 2px; }
+  .ocr-badge strong { font-size: 13px; color: var(--acento2); }
+  .ocr-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--acento2); margin-right: 5px; animation: pulso 1.5s infinite; }
+  @keyframes pulso { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* MAIN */
+  .main { margin-left: 220px; flex: 1; padding: 28px 32px; overflow-y: auto; min-height: 100vh; }
+  .page { display: none; } .page.active { display: block; }
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+  .page-titulo { font-family: 'Fraunces', serif; font-size: 26px; font-weight: 700; color: var(--texto); }
+  .page-subtitulo { font-size: 13px; color: var(--apagado); margin-top: 3px; }
+
+  /* STATS */
+  .stats-grilla { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; padding: 22px; position: relative; overflow: hidden; box-shadow: 0 2px 8px rgba(45,36,25,0.05); }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--color-acento, var(--acento)); border-radius: 16px 16px 0 0; }
+  .stat-etiqueta { font-size: 11px; color: var(--apagado); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; font-weight: 600; }
+  .stat-valor { font-family: 'Fraunces', serif; font-size: 30px; font-weight: 700; }
+  .stat-valor.terracota { color: var(--acento); }
+  .stat-valor.salvia    { color: var(--acento2); }
+  .stat-valor.indigo    { color: var(--acento3); }
+  .stat-valor.ocre      { color: var(--aviso); }
+  .stat-nota { font-size: 12px; color: var(--apagado); margin-top: 8px; }
+
+  /* CARDS */
+  .card { background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; overflow: hidden; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(45,36,25,0.05); }
+  .card-cabecera { padding: 18px 22px; border-bottom: 1px solid var(--borde); display: flex; justify-content: space-between; align-items: center; background: rgba(245,240,232,0.5); }
+  .card-titulo { font-size: 15px; font-weight: 600; color: var(--texto); }
+
+  /* TABLES */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 12px 20px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--apagado); background: var(--superficie2); font-weight: 700; }
+  td { padding: 14px 20px; font-size: 14px; border-bottom: 1px solid var(--borde); color: var(--texto); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(192,103,74,0.03); }
+
+  /* BADGES */
+  .badge { display: inline-block; padding: 4px 11px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+  .badge-verde     { background: rgba(74,124,111,0.14); color: var(--acento2); }
+  .badge-terracota { background: rgba(192,103,74,0.14); color: var(--acento); }
+  .badge-indigo    { background: rgba(90,111,168,0.14); color: var(--acento3); }
+  .badge-ocre      { background: rgba(192,154,46,0.14); color: var(--aviso); }
+  .badge-rojo      { background: rgba(184,65,65,0.14);  color: var(--rojo); }
+  .badge-gris      { background: rgba(154,140,126,0.14);color: var(--apagado); }
+
+  /* BUTTONS */
+  .btn { padding: 9px 20px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; transition: all 0.2s; font-family: 'Plus Jakarta Sans', sans-serif; }
+  .btn-primario { background: var(--acento); color: #fff; box-shadow: 0 3px 10px rgba(192,103,74,0.3); }
+  .btn-primario:hover { background: #a8573c; transform: translateY(-1px); }
+  .btn-peligro  { background: var(--rojo); color: white; }
+  .btn-peligro:hover { background: #9e3535; }
+  .btn-contorno { background: transparent; border: 1.5px solid var(--borde); color: var(--texto); }
+  .btn-contorno:hover { border-color: var(--acento); color: var(--acento); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-verde { background: var(--acento2); color: #fff; }
+
+  /* FORMS */
+  .form-grupo { margin-bottom: 16px; }
+  .form-etiqueta { display: block; font-size: 13px; color: var(--apagado); margin-bottom: 6px; font-weight: 600; }
+  .form-control { width: 100%; background: var(--superficie2); border: 1.5px solid var(--borde); border-radius: 10px; padding: 10px 14px; color: var(--texto); font-size: 14px; font-family: 'Plus Jakarta Sans', sans-serif; transition: border-color 0.2s; }
+  .form-control:focus { outline: none; border-color: var(--acento); }
+  select.form-control option { background: var(--superficie); color: var(--texto); }
+  .form-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* MODALS */
+  
+  .modal-fondo { display: none; position: fixed; inset: 0; background: rgba(45,36,25,0.5); backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center; }
+  .modal-fondo.abierto { display: flex; }
+  .modal { background: var(--superficie); border: 1px solid var(--borde); border-radius: 20px; padding: 30px; width: 490px; max-width: 95vw; box-shadow: 0 20px 60px rgba(45,36,25,0.2); animation: subirModal 0.22s ease; max-height: 90vh; overflow-y: auto; }
+  @keyframes subirModal { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-cabecera { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+  .modal-titulo { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 700; }
+  .modal-cerrar { background: none; border: none; color: var(--apagado); font-size: 20px; cursor: pointer; }
+  .modal-cerrar:hover { color: var(--rojo); }
+  .caja-cobro { background: var(--superficie2); border: 1.5px solid var(--borde); border-radius: 14px; padding: 22px; margin-bottom: 20px; text-align: center; }
+  .cobro-etiqueta { font-size: 12px; color: var(--apagado); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; font-weight: 700; }
+  .cobro-monto { font-family: 'Fraunces', serif; font-size: 46px; font-weight: 900; color: var(--acento); }
+  .cobro-detalle { font-size: 13px; color: var(--apagado); margin-top: 6px; }
+  .saldo-info { display: flex; gap: 12px; margin-bottom: 16px; }
+  .saldo-item { flex: 1; background: var(--superficie2); border: 1px solid var(--borde); border-radius: 12px; padding: 14px; text-align: center; }
+  .saldo-item p { font-size: 11px; color: var(--apagado); margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+  .saldo-item strong { font-family: 'Fraunces', serif; font-size: 19px; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 28px; right: 28px; background: var(--superficie); border: 1.5px solid var(--borde); border-radius: 12px; padding: 14px 20px; font-size: 14px; z-index: 999; display: none; align-items: center; gap: 10px; animation: subirToast 0.3s ease; border-left: 4px solid var(--acento); max-width: 320px; box-shadow: 0 8px 24px rgba(45,36,25,0.12); }
+  .toast.visible { display: flex; }
+  @keyframes subirToast { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  /* TIMER */
+  .timer-display { font-family: 'Fraunces', serif; font-size: 13px; color: var(--acento); background: rgba(192,103,74,0.1); padding: 3px 9px; border-radius: 6px; font-weight: 600; }
+
+  /* DASHBOARD GRID */
+  .dashboard-grilla { display: grid; grid-template-columns: 1fr 300px; gap: 20px; }
+
+  /* ACTIVIDAD */
+  .actividad-item { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--borde); }
+  .actividad-item:last-child { border-bottom: none; }
+  .actividad-punto { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .actividad-info { flex: 1; }
+  .actividad-info strong { display: block; font-size: 14px; }
+  .actividad-info span { font-size: 12px; color: var(--apagado); }
+  .actividad-monto { font-family: 'Fraunces', serif; font-size: 15px; font-weight: 700; color: var(--acento2); }
+
+  /* MÉTODOS DE PAGO */
+  .metodos-pago { display: flex; gap: 10px; margin-top: 4px; }
+  .metodo-pago { flex: 1; padding: 12px; border: 1.5px solid var(--borde); border-radius: 12px; text-align: center; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.2s; }
+  .metodo-pago:hover { border-color: var(--acento); }
+  .metodo-pago.seleccionado { border-color: var(--acento); background: rgba(192,103,74,0.08); color: var(--acento); }
+  .metodo-pago .pm-icono { font-size: 24px; display: block; margin-bottom: 4px; }
+
+  /* FILTROS */
+  .filtro-fila { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .filtro-fila .form-control { max-width: 180px; }
+
+  /* ESPACIOS */
+  .espacios-grilla { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 24px; }
+  .espacio-celda { border-radius: 14px; padding: 16px 8px; text-align: center; font-size: 13px; font-weight: 700; cursor: default; border: 2px solid; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .espacio-celda.libre   { background: rgba(74,124,111,0.08); border-color: rgba(74,124,111,0.3); color: var(--acento2); }
+  .espacio-celda.ocupado { background: rgba(192,103,74,0.08); border-color: rgba(192,103,74,0.3); color: var(--acento); }
+  .espacio-icono { font-size: 24px; }
+
+  /* ESTADO DE CONEXIÓN */
+  .conn-indicador { display: flex; align-items: center; gap: 6px; font-size: 11px; padding: 5px 10px; border-radius: 20px; }
+  .conn-ok   { background: rgba(74,124,111,0.1); color: var(--acento2); }
+  .conn-err  { background: rgba(184,65,65,0.1);  color: var(--rojo); }
+  .conn-dot  { width: 7px; height: 7px; border-radius: 50%; }
+  .conn-ok  .conn-dot { background: var(--acento2); }
+  .conn-err .conn-dot { background: var(--rojo); }
+
+  @media (max-width: 900px) {
+    .stats-grilla     { grid-template-columns: repeat(2, 1fr); }
+    .dashboard-grilla { grid-template-columns: 1fr; }
+    .espacios-grilla  { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">🅿</div>
+    <div class="logo-texto">PARK 67</div>
+  </div>
+  <button class="nav-item active" onclick="irA('dashboard', this)"><span class="icono">📊</span> Dashboard</button>
+  <button class="nav-item" onclick="irA('entradas', this)"><span class="icono">🚗</span> Entradas y Salidas</button>
+  <button class="nav-item" onclick="irA('pagos', this)"><span class="icono">💳</span> Pagos</button>
+  <button class="nav-item" onclick="irA('historial', this)"><span class="icono">📋</span> Historial</button>
+  <button class="nav-item" onclick="irA('espacios', this)"><span class="icono">🗺️</span> Espacios</button>
+
+  <div class="sidebar-pie">
+    <p>Turno activo</p>
+    <strong id="reloj-sidebar">--:--:--</strong>
+    <p style="margin-top:4px">Operador: Admin</p>
+  </div>
+
+  <!-- Última placa detectada por OCR -->
+  <div class="ocr-badge" id="ocr-badge" style="margin-top:10px;display:none">
+    <p><span class="ocr-dot"></span>OCR — Última placa</p>
+    <strong id="ocr-placa-sidebar">—</strong>
+    <button class="btn btn-verde btn-sm" style="width:100%;margin-top:6px;font-size:11px"
+            onclick="usarPlacaOCR()">📋 Usar esta placa</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <div>
+        <div class="page-titulo">Dashboard</div>
+        <div class="page-subtitulo" id="fecha-hoy">Cargando...</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="conn-indicador conn-err" id="conn-status">
+          <div class="conn-dot"></div><span>Sin conexión</span>
+        </div>
+        <button class="btn btn-primario" onclick="abrirModal('modal-registro')">+ Registrar Entrada</button>
+      </div>
+    </div>
+
+    <div class="stats-grilla">
+      <div class="stat-card" style="--color-acento: var(--acento)">
+        <div class="stat-etiqueta">Vehículos adentro</div>
+        <div class="stat-valor terracota" id="stat-adentro">—</div>
+        <div class="stat-nota">En este momento</div>
+      </div>
+      <div class="stat-card" style="--color-acento: var(--acento2)">
+        <div class="stat-etiqueta">Ingresos hoy</div>
+        <div class="stat-valor salvia" id="stat-ingresos">—</div>
+        <div class="stat-nota">Pagos recibidos</div>
+      </div>
+      <div class="stat-card" style="--color-acento: var(--acento3)">
+        <div class="stat-etiqueta">Movimientos del día</div>
+        <div class="stat-valor indigo" id="stat-movimientos">—</div>
+        <div class="stat-nota">Entradas y salidas</div>
+      </div>
+      <div class="stat-card" style="--color-acento: var(--aviso)">
+        <div class="stat-etiqueta">Espacios libres</div>
+        <div class="stat-valor ocre" id="stat-libres">—</div>
+        <div class="stat-nota">De 20 totales</div>
+      </div>
+    </div>
+
+    <div class="dashboard-grilla">
+      <div class="card">
+        <div class="card-cabecera">
+          <div class="card-titulo">Vehículos actuales</div>
+          <button class="btn btn-contorno btn-sm" onclick="irA('entradas', document.querySelectorAll('.nav-item')[1])">Ver todos</button>
+        </div>
+        <table>
+          <thead><tr><th>Placa</th><th>Tipo</th><th>Entrada</th><th>Tiempo</th><th>Cobro</th><th>Acción</th></tr></thead>
+          <tbody id="tabla-activos">
+            <tr><td colspan="6" style="text-align:center;color:var(--apagado);padding:30px">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-cabecera"><div class="card-titulo">Actividad reciente</div></div>
+        <div style="padding: 6px 20px" id="actividad-reciente">
+          <div style="text-align:center;color:var(--apagado);padding:30px;font-size:13px">Sin actividad</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENTRADAS Y SALIDAS -->
+<div class="page-header">
+  <div>
+    <div class="page-titulo">Entradas & Salidas</div>
+    <div class="page-subtitulo">Control de acceso en tiempo real</div>
+  </div>
+
+  <div style="display:flex; gap:10px; align-items:center;">
+
+    <button class="btn btn-primario" onclick="abrirModal('modal-registro')">
+      + Nueva Entrada
+    </button>
+
+    <button class="btn btn-verde" onclick="abrirModal('modal-usuario')">
+      + Añadir Usuario
+    </button>
+
+  </div>
+</div>
+
+  <div class="card">
+    <div class="card-cabecera">
+      <div class="card-titulo">Vehículos dentro del parqueadero</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Placa</th>
+          <th>Propietario</th>
+          <th>Tipo</th>
+          <th>Entrada</th>
+          <th>Tiempo</th>
+          <th>Cobro actual</th>
+          <th>Mensualidad</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+
+      <tbody id="tabla-entradas">
+        <tr>
+          <td colspan="8" style="text-align:center;color:var(--apagado);padding:40px">
+            Cargando...
+          </td>
+        </tr>
+      </tbody>
+
+    </table>
+  </div>
+
+</div>
+
+  <!-- PAGOS -->
+  <div class="page" id="page-pagos">
+    <div class="page-header">
+      <div>
+        <div class="page-titulo">Sistema de Pagos</div>
+        <div class="page-subtitulo">Registro y gestión de cobros</div>
+      </div>
+    </div>
+    <div class="form-fila" style="margin-bottom:24px">
+      <div class="card" style="margin:0">
+        <div class="card-cabecera"><div class="card-titulo">Registrar Pago Manual</div></div>
+        <div style="padding:22px">
+          <div class="form-grupo">
+            <label class="form-etiqueta">Placa del vehículo</label>
+            <input class="form-control" id="pago-placa" placeholder="ABC123" oninput="this.value=this.value.toUpperCase()">
+          </div>
+          <div class="form-fila">
+            <div class="form-grupo">
+              <label class="form-etiqueta">Monto ($)</label>
+              <input class="form-control" id="pago-monto" type="number" placeholder="0" min="0">
+            </div>
+            <div class="form-grupo">
+              <label class="form-etiqueta">Tipo de pago</label>
+              <select class="form-control" id="pago-tipo">
+                <option value="mensualidad">Mensualidad</option>
+                <option value="recarga">Recarga saldo</option>
+                <option value="efectivo">Cobro efectivo</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grupo">
+            <label class="form-etiqueta">Método</label>
+            <div class="metodos-pago">
+              <div class="metodo-pago seleccionado" onclick="seleccionarMetodoPago(this,'efectivo')"><span class="pm-icono">💵</span>Efectivo</div>
+              <div class="metodo-pago" onclick="seleccionarMetodoPago(this,'tarjeta')"><span class="pm-icono">💳</span>Tarjeta</div>
+              <div class="metodo-pago" onclick="seleccionarMetodoPago(this,'transferencia')"><span class="pm-icono">📱</span>Transferencia</div>
+            </div>
+          </div>
+          <button class="btn btn-primario" style="width:100%" onclick="registrarPagoManual()">Registrar Pago</button>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin:0 0 16px">
+          <div class="card-cabecera"><div class="card-titulo">📊 Resumen del día</div></div>
+          <div style="padding:18px">
+            <div class="saldo-info">
+              <div class="saldo-item"><p>Total cobrado</p><strong id="resumen-total" style="color:var(--acento2)">$0</strong></div>
+              <div class="saldo-item"><p>Transacciones</p><strong id="resumen-trans" style="color:var(--acento3)">0</strong></div>
+            </div>
+            <div class="saldo-info">
+              <div class="saldo-item"><p>Efectivo</p><strong id="resumen-efectivo" style="color:var(--aviso)">$0</strong></div>
+              <div class="saldo-item"><p>Electrónico</p><strong id="resumen-electro" style="color:var(--acento)">$0</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin:0">
+          <div class="card-cabecera"><div class="card-titulo">Consultar saldo</div></div>
+          <div style="padding:18px">
+            <div class="form-grupo" style="margin-bottom:10px">
+              <input class="form-control" id="consulta-placa" placeholder="Placa: ABC123" oninput="this.value=this.value.toUpperCase()">
+            </div>
+            <button class="btn btn-contorno" style="width:100%;margin-bottom:12px" onclick="consultarSaldo()">Consultar</button>
+            <div id="resultado-consulta" style="display:none" class="caja-cobro">
+              <div class="cobro-etiqueta">Saldo disponible</div>
+              <div class="cobro-monto" id="saldo-resultado">$0</div>
+              <div class="cobro-detalle" id="detalle-resultado"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-cabecera"><div class="card-titulo">Últimos pagos</div></div>
+      <table>
+        <thead><tr><th>Fecha/Hora</th><th>Placa</th><th>Nombre</th><th>Tipo</th><th>Monto</th></tr></thead>
+        <tbody id="tabla-pagos">
+          <tr><td colspan="5" style="text-align:center;color:var(--apagado);padding:30px">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div class="page" id="page-historial">
+    <div class="page-header">
+      <div>
+        <div class="page-titulo">Historial Completo</div>
+        <div class="page-subtitulo">Registro de todos los movimientos</div>
+      </div>
+      <button class="btn btn-contorno" onclick="exportarCSV()">⬇ Exportar CSV</button>
+    </div>
+    <div class="filtro-fila">
+      <select class="form-control" id="filtro-tipo" onchange="filtrarHistorial()">
+        <option value="">Todos los tipos</option>
+        <option value="ESTUDIANTE">Estudiante</option>
+        <option value="FUNCIONARIO">Funcionario</option>
+        <option value="DOCENTE">Docente</option>
+        <option value="INVITADO">Invitado</option>
+      </select>
+      <input class="form-control" type="date" id="filtro-fecha" onchange="filtrarHistorial()">
+      <input class="form-control" placeholder="Buscar placa..." id="filtro-placa" oninput="filtrarHistorial()" style="max-width:160px">
+      <button class="btn btn-contorno btn-sm" onclick="limpiarFiltros()">✕ Limpiar</button>
+      <span id="filtro-count" style="font-size:13px;color:var(--apagado)"></span>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>#</th><th>Placa</th><th>Propietario</th><th>Tipo</th><th>Entrada</th><th>Salida</th><th>Duración</th><th>Cobro</th><th>Método</th></tr></thead>
+        <tbody id="tabla-historial">
+          <tr><td colspan="9" style="text-align:center;color:var(--apagado);padding:40px">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ESPACIOS -->
+  <div class="page" id="page-espacios">
+    <div class="page-header">
+      <div>
+        <div class="page-titulo">Mapa de Espacios</div>
+        <div class="page-subtitulo">Vista del parqueadero — 20 espacios</div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;font-size:13px;font-weight:600">
+        <span style="color:var(--acento2)">🟢 Libre</span>
+        <span style="color:var(--acento)">🟠 Ocupado</span>
+      </div>
+    </div>
+    <div class="card" style="padding:24px">
+      <div class="espacios-grilla" id="grilla-espacios"></div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <div class="saldo-item" style="flex:1;min-width:120px"><p>Libres</p><strong id="esp-libres" style="color:var(--acento2)">—</strong></div>
+        <div class="saldo-item" style="flex:1;min-width:120px"><p>Ocupados</p><strong id="esp-ocupados" style="color:var(--acento)">—</strong></div>
+        <div class="saldo-item" style="flex:1;min-width:120px"><p>% Ocupación</p><strong id="esp-pct" style="color:var(--aviso)">—</strong></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- MODAL: REGISTRAR ENTRADA -->
+<div class="modal-fondo" id="modal-registro">
+  <div class="modal">
+    <div class="modal-cabecera">
+      <div class="modal-titulo">🚗 Registrar Entrada</div>
+      <button class="modal-cerrar" onclick="cerrarModal('modal-registro')">✕</button>
+    </div>
+    <div class="form-fila">
+      <div class="form-grupo">
+        <label class="form-etiqueta">Placa *</label>
+        <input class="form-control" id="reg-placa" placeholder="ABC123" oninput="this.value=this.value.toUpperCase()">
+      </div>
+      <div class="form-grupo">
+        <label class="form-etiqueta">Tipo de vehículo</label>
+        <select class="form-control" id="reg-tipo-vehiculo">
+          <option value="CARRO">Carro</option>
+          <option value="MOTO">Moto</option>
+          <option value="BICICLETA">Bicicleta</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grupo">
+      <label class="form-etiqueta">Nombre / Propietario</label>
+      <input class="form-control" id="reg-nombre" placeholder="Nombre del conductor">
+    </div>
+    <div class="form-grupo">
+      <label class="form-etiqueta">Documento (invitados)</label>
+      <input class="form-control" id="reg-doc" placeholder="CC / TI — solo si no está registrado">
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:4px">
+      <button class="btn btn-contorno" onclick="cerrarModal('modal-registro')">Cancelar</button>
+      <button class="btn btn-primario" onclick="registrarEntrada()">Confirmar Entrada</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: REGISTRAR SALIDA -->
+<div class="modal-fondo" id="modal-salida">
+  <div class="modal">
+    <div class="modal-cabecera">
+      <div class="modal-titulo">🏁 Registrar Salida</div>
+      <button class="modal-cerrar" onclick="cerrarModal('modal-salida')">✕</button>
+    </div>
+    <div class="caja-cobro">
+      <div class="cobro-etiqueta">Total a cobrar</div>
+      <div class="cobro-monto" id="salida-monto">$0</div>
+      <div class="cobro-detalle" id="salida-detalle"></div>
+    </div>
+    <div class="form-grupo">
+      <label class="form-etiqueta">Método de pago</label>
+      <div class="metodos-pago">
+        <div class="metodo-pago seleccionado" onclick="seleccionarMetodoPago(this,'efectivo')"><span class="pm-icono">💵</span>Efectivo</div>
+        <div class="metodo-pago" onclick="seleccionarMetodoPago(this,'saldo')"><span class="pm-icono">🏦</span>Saldo</div>
+        <div class="metodo-pago" onclick="seleccionarMetodoPago(this,'tarjeta')"><span class="pm-icono">💳</span>Tarjeta</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn btn-contorno" onclick="cerrarModal('modal-salida')">Cancelar</button>
+      <button class="btn btn-primario" onclick="confirmarSalida()">Confirmar Salida y Cobro</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: USUARIO -->
+<div class="modal-fondo" id="modal-usuario">
+  <div class="modal">
+
+    <div class="modal-cabecera">
+      <div class="modal-titulo">👤 Añadir Usuario</div>
+      <button class="modal-cerrar" onclick="cerrarModal('modal-usuario')">✕</button>
+    </div>
+
+    <div class="form-grupo">
+      <label class="form-etiqueta">Nombre</label>
+      <input class="form-control" id="usuario-nombre">
+    </div>
+
+    <div class="form-grupo">
+      <label class="form-etiqueta">Apellido</label>
+      <input class="form-control" id="usuario-apellido">
+    </div>
+
+    <div class="form-grupo">
+      <label class="form-etiqueta">Documento</label>
+      <input class="form-control" id="usuario-doc">
+    </div>
+
+    <div class="form-grupo">
+      <label class="form-etiqueta">Correo</label>
+      <input class="form-control" id="usuario-correo" type="email" placeholder="ejemplo@correo.com">
+    </div>
+
+    <div class="form-grupo">
+      <label class="form-etiqueta">Teléfono (opcional)</label>
+      <input class="form-control" id="usuario-tel" type="tel" placeholder="3001234567">
+    </div>
+
+    <div class="form-grupo">
+      <label class="form-etiqueta">Placa</label>
+      <input class="form-control" id="usuario-placa">
+    </div>
+
+    <div class="form-grupo">
+      <label class="form-etiqueta">Tipo de usuario</label>
+      <select class="form-control" id="usuario-tipo">
+        <option value="ESTUDIANTE">Estudiante</option>
+        <option value="DOCENTE">Docente</option>
+        <option value="FUNCIONARIO">Funcionario</option>
+        <option value="ADMIN">Admin</option>
+      </select>
+    </div>
+
+    <div class="form-grupo">
+      <label class="form-etiqueta">Tipo de vehículo</label>
+      <select class="form-control" id="usuario-tipo-vehiculo">
+        <option value="CARRO">Carro</option>
+        <option value="MOTO">Moto</option>
+        <option value="BICICLETA">Bicicleta</option>
+      </select>
+    </div>
+
+    <div class="form-grupo">
+      <label class="form-etiqueta">Mensualidad (valor)</label>
+      <input class="form-control" type="number" id="usuario-mensualidad" placeholder="Ej: 50000" min="0">
+    </div>
+
+    <button class="btn btn-verde" style="width:100%" onclick="crearUsuario()">
+      Crear Usuario
+    </button>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span id="toast-icono">✅</span>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  CONFIGURACIÓN
+// ═══════════════════════════════════════════════════════
+
+const API = 'http://localhost:5000/api';  // URL del backend Flask
+
+// ═══════════════════════════════════════════════════════
+//  ESTADO GLOBAL (solo UI temporal, la verdad está en BD)
+// ═══════════════════════════════════════════════════════
+
+let vehiculosActivos  = [];   // caché de vehículos activos (desde API)
+let historialCache    = [];   // caché del historial (desde API)
+let pagosCache        = [];   // caché de pagos del día (desde API)
+let actividades       = [];   // últimos 10 eventos para el panel
+let placaSaliendo     = null; // placa que está procesando salida
+let cobrosTemp        = {};   // cobro calculado por el backend { placa: monto }
+let metodoPagoSalida  = 'efectivo';
+let metodoPagoManual  = 'efectivo';
+
+// ═══════════════════════════════════════════════════════
+//  API — FUNCIONES BASE
+// ═══════════════════════════════════════════════════════
+
+async function apiFetch(path, opts = {}) {
+  const res = await fetch(API + path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Error del servidor');
+  return data;
+}
+
+async function apiGet(path)        { return apiFetch(path); }
+async function apiPost(path, body) { return apiFetch(path, { method: 'POST', body: JSON.stringify(body) }); }
+
+// ═══════════════════════════════════════════════════════
+//  CARGA DE DATOS
+// ═══════════════════════════════════════════════════════
+
+async function cargarTodo() {
+  await Promise.all([
+    cargarVehiculos(),
+    cargarStatus(),
+    cargarPagos(),
+    cargarHistorial(),
+    verificarOCR(),
+  ]);
+  renderizarActividad();
+}
+
+async function cargarStatus() {
+  try {
+    const s = await apiGet('/status');
+    document.getElementById('stat-adentro').textContent    = s.adentro;
+    document.getElementById('stat-libres').textContent     = s.libres;
+    document.getElementById('stat-movimientos').textContent = s.movimientos;
+    document.getElementById('stat-ingresos').textContent   = formatearCOP(s.ingresos);
+    setConexion(true);
+  } catch {
+    setConexion(false);
+  }
+}
+
+async function cargarVehiculos() {
+  try {
+    vehiculosActivos = await apiGet('/vehiculos');
+    renderizarTablaActivos();
+  } catch(e) {
+    console.error('Error cargando vehículos:', e);
+  }
+}
+
+async function cargarHistorial() {
+  try {
+    historialCache = await apiGet('/historial');
+    filtrarHistorial();
+  } catch(e) {
+    console.error('Error cargando historial:', e);
+  }
+}
+
+async function cargarPagos() {
+  try {
+    pagosCache = await apiGet('/pagos');
+    renderizarTablaPagos();
+    actualizarResumenPagos();
+  } catch(e) {
+    console.error('Error cargando pagos:', e);
+  }
+}
+
+// Verifica si hay una nueva placa detectada por OCR (main.py)
+async function verificarOCR() {
+  try {
+    const ocr = await apiGet('/placa-ocr');
+    const badge = document.getElementById('ocr-badge');
+    if (ocr && ocr.placa) {
+      document.getElementById('ocr-placa-sidebar').textContent = ocr.placa;
+      badge.style.display = 'block';
+    } else {
+      badge.style.display = 'none';
+    }
+  } catch {
+    // El backend puede no tener JSON aún, silencioso
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  OCR — USAR PLACA DETECTADA
+// ═══════════════════════════════════════════════════════
+
+function usarPlacaOCR() {
+  const placa = document.getElementById('ocr-placa-sidebar').textContent.trim();
+  if (placa && placa !== '—') {
+    document.getElementById('reg-placa').value = placa;
+    abrirModal('modal-registro');
+    mostrarToast(`Placa OCR cargada: ${placa}`, '📷');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  NAVEGACIÓN
+// ═══════════════════════════════════════════════════════
+
+function irA(pagina, boton) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + pagina).classList.add('active');
+  boton.classList.add('active');
+
+  if (pagina === 'espacios')  cargarEspacios();
+  if (pagina === 'historial') cargarHistorial();
+  if (pagina === 'pagos')     cargarPagos();
+  if (pagina === 'dashboard') cargarTodo();
+}
+
+// ═══════════════════════════════════════════════════════
+//  MODALES
+// ═══════════════════════════════════════════════════════
+
+function abrirModal(id) {
+  document.getElementById(id).classList.add('abierto');
+}
+
+function cerrarModal(id) {
+  document.getElementById(id).classList.remove('abierto');
+  if (id === 'modal-registro') {
+    ['reg-placa','reg-nombre','reg-doc'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('reg-tipo-vehiculo').value = 'CARRO';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  REGISTRAR ENTRADA
+// ═══════════════════════════════════════════════════════
+
+async function registrarEntrada() {
+  const placa        = document.getElementById('reg-placa').value.trim().replace(/\s/g,'').toUpperCase();
+  const tipo_vehiculo = document.getElementById('reg-tipo-vehiculo').value;
+  const nombre       = document.getElementById('reg-nombre').value.trim() || 'Sin nombre';
+  const documento    = document.getElementById('reg-doc').value.trim() || '0';
+
+  if (!placa) { mostrarToast('Ingresa la placa', '⚠️'); return; }
+
+  try {
+    const res = await apiPost('/entrada', { placa, tipo_vehiculo, nombre, documento });
+    cerrarModal('modal-registro');
+    mostrarToast(
+      res.tiene_mensualidad
+        ? `Entrada: ${placa} — Mensualidad activa ✓`
+        : `Entrada registrada: ${placa}`,
+      '✅'
+    );
+    actividades.unshift({ tipo:'entrada', placa, fecha: new Date() });
+    if (actividades.length > 10) actividades.pop();
+    await cargarTodo();
+  } catch(e) {
+    mostrarToast(e.message, '❌');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  INICIAR SALIDA (abrir modal con cobro)
+// ═══════════════════════════════════════════════════════
+
+function iniciarSalida(placa) {
+  const v = vehiculosActivos.find(x => x.placa === placa);
+  if (!v) return;
+
+  placaSaliendo = placa;
+  const cobro = v.cobro || 0;
+
+  document.getElementById('salida-monto').textContent   = formatearCOP(cobro);
+  document.getElementById('salida-detalle').textContent = v.tiene_mensualidad
+    ? `Mensualidad activa — sin cobro (${v.minutos} min)`
+    : `${v.minutos} min · Tarifa según perfil`;
+
+  document.querySelectorAll('#modal-salida .metodo-pago').forEach((el,i) => el.classList.toggle('seleccionado', i===0));
+  metodoPagoSalida = 'efectivo';
+
+  abrirModal('modal-salida');
+}
+
+// ═══════════════════════════════════════════════════════
+//  CONFIRMAR SALIDA
+// ═══════════════════════════════════════════════════════
+
+async function confirmarSalida() {
+  if (!placaSaliendo) return;
+  try {
+    const res = await apiPost('/salida', { placa: placaSaliendo, metodo: metodoPagoSalida });
+    cerrarModal('modal-salida');
+    mostrarToast(`Salida: ${res.placa} — ${formatearCOP(res.cobro)}`, '✅');
+    actividades.unshift({ tipo:'salida', placa: res.placa, cobro: res.cobro, fecha: new Date() });
+    if (actividades.length > 10) actividades.pop();
+    placaSaliendo = null;
+    await cargarTodo();
+  } catch(e) {
+    mostrarToast(e.message, '❌');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  PAGO MANUAL
+// ═══════════════════════════════════════════════════════
+
+async function crearUsuario() {
+  const data = {
+    nombre: document.getElementById('usuario-nombre').value.trim(),
+    apellido: document.getElementById('usuario-apellido').value.trim(),
+    documento: document.getElementById('usuario-doc').value.trim(),
+    correo: document.getElementById('usuario-correo').value.trim(),
+    telefono: document.getElementById('usuario-tel').value.trim(),
+    placa: document.getElementById('usuario-placa').value.trim().toUpperCase(),
+    tipo: document.getElementById('usuario-tipo').value,
+    tipo_vehiculo: document.getElementById('usuario-tipo-vehiculo').value,
+    mensualidad: document.getElementById('usuario-mensualidad').value
+  };
+
+  if (!data.nombre || !data.placa || !data.correo) {
+    mostrarToast("Faltan datos", "⚠️");
+    return;
+  }
+
+  try {
+    await apiPost('/usuario', data);
+
+    cerrarModal('modal-usuario');
+    mostrarToast("Usuario creado", "✅");
+
+    await cargarTodo();
+  } catch (e) {
+    mostrarToast(e.message, "❌");
+  }
+}
+
+async function registrarPagoManual() {
+  const placa    = document.getElementById('pago-placa').value.trim().toUpperCase();
+  const monto    = parseFloat(document.getElementById('pago-monto').value);
+  const tipo_pago = document.getElementById('pago-tipo').value;
+
+  if (!placa)          { mostrarToast('Ingresa la placa', '⚠️'); return; }
+  if (!monto || monto <= 0) { mostrarToast('Ingresa un monto válido', '⚠️'); return; }
+
+  try {
+    await apiPost('/pago', { placa, monto, tipo_pago, metodo: metodoPagoManual });
+    document.getElementById('pago-placa').value = '';
+    document.getElementById('pago-monto').value = '';
+    mostrarToast(`Pago registrado: ${formatearCOP(monto)}`, '✅');
+    await cargarPagos();
+  } catch(e) {
+    mostrarToast(e.message, '❌');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  CONSULTAR SALDO (desde BD)
+// ═══════════════════════════════════════════════════════
+
+async function consultarSaldo() {
+  const placa = document.getElementById('consulta-placa').value.trim().toUpperCase();
+  if (!placa) { mostrarToast('Ingresa la placa', '⚠️'); return; }
+
+  try {
+    const vehiculo = vehiculosActivos.find(v => v.placa === placa);
+    const saldo = vehiculo ? vehiculo.saldo : 0;
+    document.getElementById('resultado-consulta').style.display = 'block';
+    document.getElementById('saldo-resultado').textContent = formatearCOP(saldo);
+    document.getElementById('detalle-resultado').textContent = vehiculo
+      ? `${vehiculo.nombre} — ${vehiculo.tipo}`
+      : 'Vehículo no activo en parqueadero';
+  } catch(e) {
+    mostrarToast(e.message, '❌');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDERIZADO
+// ═══════════════════════════════════════════════════════
+
+function renderizarTablaActivos() {
+  const tRes = document.getElementById('tabla-activos');
+  const tEnt = document.getElementById('tabla-entradas');
+
+  if (!vehiculosActivos.length) {
+    tRes.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--apagado);padding:30px">Parqueadero vacío</td></tr>';
+    tEnt.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--apagado);padding:40px">Parqueadero vacío</td></tr>';
+    return;
+  }
+
+  tRes.innerHTML = vehiculosActivos.map(v => `
+    <tr>
+      <td><strong>${v.placa}</strong></td>
+      <td>${etiquetaTipo(v.tipo)}</td>
+      <td style="font-size:12px">${formatearFechaISO(v.fecha_entrada)}</td>
+      <td><span class="timer-display">${v.minutos} min</span></td>
+      <td>${v.tiene_mensualidad ? '<span class="badge badge-verde">Mensualidad</span>' : `<span style="color:var(--acento);font-weight:700">${formatearCOP(v.cobro)}</span>`}</td>
+      <td><button class="btn btn-peligro btn-sm" onclick="iniciarSalida('${v.placa}')">Salida</button></td>
+    </tr>
+  `).join('');
+
+  tEnt.innerHTML = vehiculosActivos.map(v => `
+    <tr>
+      <td><strong>${v.placa}</strong></td>
+      <td>${v.nombre}</td>
+      <td>${etiquetaTipo(v.tipo)}</td>
+      <td style="font-size:12px">${formatearFechaISO(v.fecha_entrada)}</td>
+      <td><span class="timer-display">${v.minutos} min</span></td>
+      <td>${v.tiene_mensualidad ? '<span class="badge badge-verde">Mensualidad</span>' : `<span style="color:var(--acento);font-weight:700">${formatearCOP(v.cobro)}</span>`}</td>
+      <td>${v.tiene_mensualidad ? '<span class="badge badge-verde">Activa</span>' : '<span class="badge badge-gris">No</span>'}</td>
+      <td><button class="btn btn-peligro btn-sm" onclick="iniciarSalida('${v.placa}')">Registrar Salida</button></td>
+    </tr>
+  `).join('');
+}
+
+function renderizarTablaPagos() {
+  const tbody = document.getElementById('tabla-pagos');
+  if (!pagosCache.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--apagado);padding:30px">Sin pagos hoy</td></tr>';
+    return;
+  }
+  tbody.innerHTML = pagosCache.map(p => `
+    <tr>
+      <td style="font-size:12px">${p.fecha_pago ? p.fecha_pago.replace('T',' ').slice(0,16) : '—'}</td>
+      <td><strong>${p.placa || '—'}</strong></td>
+      <td>${p.nombre || '—'}</td>
+      <td>${etiquetaTipoPago(p.tipo_pago)}</td>
+      <td style="color:var(--acento2);font-weight:700">${formatearCOP(p.monto)}</td>
+    </tr>
+  `).join('');
+}
+
+function actualizarResumenPagos() {
+  const cobros   = pagosCache.filter(p => p.tipo_pago.includes('COBRO'));
+  const total    = cobros.reduce((s,p) => s + (p.monto||0), 0);
+  const efectivo = pagosCache.filter(p => p.tipo_pago === 'COBRO_EFECTIVO').reduce((s,p) => s + (p.monto||0), 0);
+  const electro  = pagosCache.filter(p => p.tipo_pago === 'COBRO_SALDO').reduce((s,p) => s + (p.monto||0), 0);
+
+  document.getElementById('resumen-total').textContent    = formatearCOP(total);
+  document.getElementById('resumen-trans').textContent   = pagosCache.length;
+  document.getElementById('resumen-efectivo').textContent = formatearCOP(efectivo);
+  document.getElementById('resumen-electro').textContent  = formatearCOP(electro);
+}
+
+function renderizarActividad() {
+  const c = document.getElementById('actividad-reciente');
+  if (!actividades.length) {
+    c.innerHTML = '<div style="text-align:center;color:var(--apagado);padding:30px;font-size:13px">Sin actividad</div>';
+    return;
+  }
+  c.innerHTML = actividades.map(a => `
+    <div class="actividad-item">
+      <div class="actividad-punto">${a.tipo === 'entrada' ? '🟢' : '🔴'}</div>
+      <div class="actividad-info">
+        <strong>${a.placa}</strong>
+        <span>${a.tipo === 'entrada' ? 'Entrada' : 'Salida'} · ${formatearHora(a.fecha)}</span>
+      </div>
+      ${a.cobro !== undefined ? `<div class="actividad-monto">${formatearCOP(a.cobro)}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+//  HISTORIAL Y FILTROS
+// ═══════════════════════════════════════════════════════
+
+function filtrarHistorial() {
+  const tipo  = document.getElementById('filtro-tipo').value;
+  const fecha = document.getElementById('filtro-fecha').value;
+  const placa = document.getElementById('filtro-placa').value.toUpperCase();
+
+  let datos = [...historialCache];
+  if (tipo)  datos = datos.filter(r => r.tipo === tipo);
+  if (placa) datos = datos.filter(r => (r.placa||'').includes(placa));
+  if (fecha) datos = datos.filter(r => (r.fecha_entrada||'').startsWith(fecha));
+
+  document.getElementById('filtro-count').textContent = `${datos.length} registro(s)`;
+  renderizarTablaHistorial(datos);
+}
+
+function renderizarTablaHistorial(datos) {
+  const tbody = document.getElementById('tabla-historial');
+  if (!datos.length) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--apagado);padding:40px">Sin registros</td></tr>';
+    return;
+  }
+  tbody.innerHTML = datos.map((r,i) => `
+    <tr>
+      <td style="color:var(--apagado)">#${r.id_registro}</td>
+      <td><strong>${r.placa}</strong></td>
+      <td>${r.nombre}</td>
+      <td>${etiquetaTipo(r.tipo)}</td>
+      <td style="font-size:12px">${r.fecha_entrada ? r.fecha_entrada.replace('T',' ').slice(0,16) : '—'}</td>
+      <td style="font-size:12px">${r.fecha_salida  ? r.fecha_salida.replace('T',' ').slice(0,16) : '—'}</td>
+      <td><span class="badge badge-indigo">${r.minutos_totales || 0} min</span></td>
+      <td style="color:var(--acento);font-weight:700">${formatearCOP(r.valor_cobrado)}</td>
+      <td>${etiquetaTipoPago(r.metodo_cobro)}</td>
+    </tr>
+  `).join('');
+}
+
+function limpiarFiltros() {
+  document.getElementById('filtro-tipo').value  = '';
+  document.getElementById('filtro-fecha').value = '';
+  document.getElementById('filtro-placa').value = '';
+  filtrarHistorial();
+}
+
+function exportarCSV() {
+  if (!historialCache.length) { mostrarToast('No hay datos para exportar', '⚠️'); return; }
+  const enc  = ['ID','Placa','Propietario','Tipo','Entrada','Salida','Minutos','Cobro','Método'];
+  const filas = historialCache.map(r => [
+    r.id_registro, r.placa, r.nombre, r.tipo,
+    r.fecha_entrada, r.fecha_salida,
+    r.minutos_totales, r.valor_cobrado, r.metodo_cobro
+  ]);
+  const csv  = [enc, ...filas].map(f => f.join(',')).join('\n');
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(new Blob([csv], { type:'text/csv' }));
+  a.download = 'historial_parqueadero.csv';
+  a.click();
+  mostrarToast('Exportado correctamente', '✅');
+}
+
+// ═══════════════════════════════════════════════════════
+//  ESPACIOS
+// ═══════════════════════════════════════════════════════
+
+async function cargarEspacios() {
+  try {
+    const espacios = await apiGet('/espacios');
+    const grilla   = document.getElementById('grilla-espacios');
+    grilla.innerHTML = espacios.map(e => `
+      <div class="espacio-celda ${e.libre ? 'libre' : 'ocupado'}" title="${e.libre ? 'Libre' : e.placa}">
+        <span class="espacio-icono">${e.libre ? '🅿' : '🚗'}</span>
+        ${String(e.numero).padStart(2,'0')}
+        ${!e.libre ? `<span style="font-size:9px">${e.placa}</span>` : ''}
+      </div>
+    `).join('');
+
+    const libres   = espacios.filter(e => e.libre).length;
+    const ocupados = espacios.length - libres;
+    document.getElementById('esp-libres').textContent   = libres;
+    document.getElementById('esp-ocupados').textContent  = ocupados;
+    document.getElementById('esp-pct').textContent      = Math.round(ocupados/espacios.length*100) + '%';
+  } catch(e) {
+    console.error('Error espacios:', e);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  UTILIDADES UI
+// ═══════════════════════════════════════════════════════
+
+function seleccionarMetodoPago(el, metodo) {
+  el.closest('.metodos-pago').querySelectorAll('.metodo-pago').forEach(m => m.classList.remove('seleccionado'));
+  el.classList.add('seleccionado');
+  if (el.closest('#modal-salida')) metodoPagoSalida = metodo;
+  else metodoPagoManual = metodo;
+}
+
+function setConexion(ok) {
+  const el = document.getElementById('conn-status');
+  el.className = 'conn-indicador ' + (ok ? 'conn-ok' : 'conn-err');
+  el.innerHTML = `<div class="conn-dot"></div><span>${ok ? 'Conectado' : 'Sin conexión'}</span>`;
+}
+
+function mostrarToast(msg, icono='✅') {
+  document.getElementById('toast-msg').textContent  = msg;
+  document.getElementById('toast-icono').textContent = icono;
+  const t = document.getElementById('toast');
+  t.classList.add('visible');
+  setTimeout(() => t.classList.remove('visible'), 3500);
+}
+
+// ═══════════════════════════════════════════════════════
+//  FORMATOS
+// ═══════════════════════════════════════════════════════
+
+function formatearCOP(n) {
+  return '$' + Math.round(n || 0).toLocaleString('es-CO');
+}
+
+function formatearHora(fecha) {
+  if (!fecha) return '—';
+  const d = fecha instanceof Date ? fecha : new Date(fecha);
+  return d.toLocaleTimeString('es-CO', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+
+function formatearFechaISO(iso) {
+  if (!iso) return '—';
+  return iso.replace('T',' ').slice(0,16);
+}
+
+function etiquetaTipo(tipo) {
+  const m = {
+    ESTUDIANTE:'badge-indigo', DOCENTE:'badge-ocre',
+    FUNCIONARIO:'badge-terracota', INVITADO:'badge-gris',
+    // minúsculas por compatibilidad
+    estudiante:'badge-indigo', docente:'badge-ocre',
+    funcionario:'badge-terracota', invitado:'badge-gris'
+  };
+  return `<span class="badge ${m[tipo]||'badge-gris'}">${tipo}</span>`;
+}
+
+function etiquetaTipoPago(tipo) {
+  const m = {
+    'MENSUALIDAD':'badge-verde','RECARGA':'badge-indigo',
+    'COBRO_SALDO':'badge-ocre','COBRO_EFECTIVO':'badge-terracota',
+    'SIN_COBRO':'badge-gris','SALDO':'badge-ocre','EFECTIVO':'badge-terracota'
+  };
+  return `<span class="badge ${m[tipo]||'badge-gris'}">${(tipo||'').replace('_',' ')}</span>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  RELOJ
+// ═══════════════════════════════════════════════════════
+
+function actualizarReloj() {
+  const ahora = new Date();
+  document.getElementById('reloj-sidebar').textContent = formatearHora(ahora);
+  document.getElementById('fecha-hoy').textContent = ahora.toLocaleDateString('es-CO',{
+    weekday:'long', year:'numeric', month:'long', day:'numeric'
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  AUTO-REFRESH
+// ═══════════════════════════════════════════════════════
+
+setInterval(actualizarReloj, 1000);
+setInterval(async () => {
+  await cargarTodo();
+}, 30000);  // Refresco automático cada 30 s
+
+// ═══════════════════════════════════════════════════════
+//  INICIO
+// ═══════════════════════════════════════════════════════
+
+actualizarReloj();
+cargarTodo();
+</script>
+</body>
+</html>
